@@ -147,9 +147,9 @@ export function renderOperations({main,settings,ensureToken,privilege,ui,openSec
     }
     append(history,el('div',{class:'ops-percent'},(100*c.observed_minutes/43200).toFixed(2)+'%'),
       el('p',{class:'hint'},number(c.observed_minutes)+' of 43,200 completed minutes have samples.'),bar,
-      append(el('div',{class:'ops-range'}),el('span',{},'30 days ago'),el('span',{},'Latest day')),
+      append(el('div',{class:'ops-range'}),el('span',{},new Date(c.from).toLocaleDateString()),el('span',{},new Date(c.until_exclusive).toLocaleDateString())),
       kv('Last 24 hours',number(c.last_day_minutes)+' / 1,440 min'),kv('Largest gap, including window edges',number(c.max_missing_minutes)+' min'),
-      el('p',{class:'hint'},'Each bar covers 24 hours. The raw feed retains seven days. Gaps include time outside retention. Missing samples leave availability unknown.'));
+      el('p',{class:'hint'},'Each bar covers 24 hours. Coverage checks retain minute totals beyond the seven-day raw feed. Gaps can reflect retention or missing samples.'));
     append(split,runtime,history);
     const nodes=panel('Independent node checks');
     nodes.append(table([{title:'Node',value:r=>r.node_id},{title:'Identity',value:r=>badge(r.identity_quarantined==null?null:!r.identity_quarantined,'Clear','Quarantined')},

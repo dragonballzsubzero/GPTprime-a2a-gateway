@@ -26,13 +26,14 @@ The example pin identifies the original six-entry checkpoint. For later checks p
 
 ## Database installation and rollback
 
-The SAC project already has the following migrations. Do not reapply them. For a new authorized instance use the corresponding existing SAC schemas, functions and roles as prerequisites. The console pins its configured SAC project origin in the CSP and client. Migrate in order in transactions and keep web traffic on the earlier release until complete.
+The SAC project uses the following migrations. Do not reapply them. For a new authorized instance use the corresponding existing SAC schemas, functions and roles as prerequisites. The console pins its configured SAC project origin in the CSP and client. Migrate in order in transactions and keep web traffic on the earlier release until complete.
 
 | File | Purpose |
 | --- | --- |
 | 001_operations.sql | Private receipt store, append lock, deny-by-default grants, founder entry and invoker RPC |
 | 003_direct_observation.sql | Independent direct state reader, intermediate version |
-| 004_fast_status.sql | Final reader omits scheduler history scans and reads raw sample timestamps for coverage |
+| 004_fast_status.sql | Direct reader omits scheduler history scans and reads raw sample timestamps for coverage |
+| 005_minute_history.sql | Retain compact observed minute totals and combine them with new raw observations |
 
 Run 002_selftest.sql **inside BEGIN and ROLLBACK** as the migration administrator. It uses isolated random IDs, triggers an intentional subtransaction failure and temporarily tests a bad head. Its rows must never be committed. Verify unchanged ledger height and digest after rollback. Existing post-upgrade callers use the final reader.
 
@@ -41,6 +42,6 @@ A deployment rollback leaves the previous Vercel alias intact. To quarantine jus
 ## Boundaries
 
 - Only status, verify, receipt retrieval and three fixed diagnostics are defined. There is no arbitrary SQL or input payload. A principal can create at most 12 receipts in a rolling minute. Replays retain the original bytes.
-- Coverage counts distinct completed UTC minutes with raw telemetry in a 30-day window. The source prunes after seven days. A missing minute can mean retention, a feed gap or no instrumentation. The 30-day value is an evidence count, never a service-level estimate. The updated daily blocked count is null when unmeasured.
+- Coverage counts distinct completed UTC minutes with evidence in a 30-day window. The source prunes after seven days. Recording coverage checkpoints minute counts in a private 44,640-slot ring and reads a two-minute overlap. There is no new scheduled job. If more than a week passes between checks or the source backfills older samples, coverage can be incomplete. A missing minute can mean retention, a feed gap or no instrumentation. The 30-day value is an evidence count, never a service-level estimate. The updated daily blocked count is null when unmeasured.
 - The older telemetry collector can time out on the scheduler history. The interactive read uses the current worker tick, queue controls, connections and embedding status. It marks stale scheduler counts and storage size unknown. Revisit the original collector separately with platform authorization.
 - Founder TOTP alone does not complete dual OpenAI and Vercel identity registration, key possession or independent runtime qualification. Follow the stored dependency order for all twelve commissioning actions. No synthetic actor may satisfy them.
