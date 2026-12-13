@@ -1,3 +1,5 @@
+import {makeClient} from './operations.mjs';
+import {renderOperations} from './operations-view.mjs';
 import {createMfaClient} from './mfa-client.mjs';
 import {assessArchitecture} from './architecture/assess.mjs';
 // SAC Admin Console v1 — no persisted credentials, no external JS dependencies.
@@ -28,8 +30,41 @@ async function requestCode(){try{const email=$('email').value.trim();if(!email)t
 async function verifyCode(){try{const email=$('email').value.trim(),token=$('otp').value.trim();if(!email||!token)throw new Error('Enter email and one-time code.');const response=await jsonReq(settings.url+'/auth/v1/verify',{method:'POST',headers:apiHeaders(),body:JSON.stringify({email,token,type:'email'})});acceptSession(response);await refreshData();}catch(err){setMessage(err.message,true)}}
 function acceptSession(value){if(!value.access_token)throw new Error('Authentication returned no access token.');auth={token:value.access_token,refresh:value.refresh_token,expires:Date.now()+(Number(value.expires_in||300)*1000)};}
 async function ensureToken(){if(!auth)throw new Error('AUTH_REQUIRED');if(auth.expires>Date.now()+45000)return auth.token;if(!auth.refresh){auth=null;throw new Error('SESSION_EXPIRED');}const v=await jsonReq(settings.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:apiHeaders(),body:JSON.stringify({refresh_token:auth.refresh})});acceptSession(v);return auth.token;}
-async function refreshData(){try{$('refresh').disabled=true;const token=await ensureToken();const data=await jsonReq('/api/overview',{headers:{Authorization:`Bearer ${token}`}});snapshot=data;$('signout').hidden=false;$('refresh').disabled=false;$('environment').textContent='Authenticated · '+(data.privilege?.role||'member');$('last-read').textContent='Backend read '+new Date(data.as_of).toLocaleTimeString();render();}catch(e){$('refresh').disabled=!auth;main.replaceChildren(intro('BACKEND ERROR','Unable to retrieve verified status',e.message));main.append(el('div',{class:'note'},'The source project was not modified. Confirm your account is on the SAC admin allowlist.'));}}
+async function refreshData(){
+ $('refresh').disabled=true;
+ try{
+   const token=await ensureToken();
+   const data=await jsonReq('/api/overview',{headers:{Authorization:'Bearer '+token}});
+   if(token!==auth?.token)return;
+   snapshot=data;
+   $('environment').textContent='Authenticated · '+(data.privilege?.role||'member');
+   $('last-read').textContent='Backend read '+new Date(data.as_of).toLocaleTimeString();
+   render();
+ }catch{
+   snapshot=null;
+   $('last-read').textContent='Overview unavailable';
+   $('environment').textContent='Overview unavailable';
+   if(!auth){main.replaceChildren(intro('SIGN IN','Session expired','Reload the page to sign in again.'));return;}
+   // The live summary and the founder RPC are independent. Never invent a fallback snapshot.
+   try{
+     await makeClient(settings,ensureToken)('status');
+     if(!auth)return;
+     snapshot={limited:true,privilege:{role:'founder',aal:'aal2'}};
+     view='operations';
+     $('environment').textContent='Founder · limited view';
+     render();
+   }catch{
+     if(!auth)return;
+     main.replaceChildren(intro('RECOVERY','Overview unavailable','Verify the authenticator for your account to try the independent operations service. Access still requires a founder session.'));
+     const recovery=panel('Security & access'), slot=el('div',{},'Checking authenticator…');
+     recovery.append(slot);main.append(recovery);
+     showMfaControls(slot);
+   }
+ }finally{$('signout').hidden=!auth;$('refresh').disabled=!auth;}
+}
 function renderOverview(){main.append(intro('CONTROL PLANE / LIVE DATA','System overview','Backend observations from the connected SAC database. A signed pre-enrollment challenge does not establish a production-enrolled node.'));
+const launch=el('button',{class:'ghost open-ops',type:'button'},'Open operations →');
+launch.onclick=()=>document.querySelector('[data-view=operations]').click();main.append(launch);
 const metrics=el('div',{class:'metrics'}),counts=snapshot.counts||{};
 for(const [label,key] of [['Enrolled nodes','enrolled_nodes'],['Capability proofs','capability_proofs'],['A2A contracts','execution_contracts'],['Transport receipts','transport_receipts']]){const m=el('section',{class:'panel metric'});append(m,el('span',{class:'k'},label),el('strong',{},counts[key]),el('span',{class:'sub'},'Verified database count'));metrics.append(m);}main.append(metrics);
 const columns=el('div',{class:'columns'}),left=el('div'),right=el('div');const findings=panel('Open mainframe findings');
@@ -81,7 +116,7 @@ async function showMfaControls(slot){
      return;
    }
    if(pendingMfa){showPendingFactor(slot);return;}
-   slot.append(el('p',{class:'hint'},'Your authenticator factor is registered. Enter the current six-digit code to unlock MFA-gated research ingestion.'));
+   slot.append(el('p',{class:'hint'},'Your authenticator factor is registered. Enter the current six-digit code to verify this session.'));
    showMfaVerification(slot,factors[0].id);
  }catch(e){if(slot.isConnected)slot.replaceChildren(el('p',{class:'error'},'MFA status unavailable: '+e.message));}
 }
@@ -91,7 +126,7 @@ function showPendingFactor(slot){
  if(typeof qr==='string'&&qr.startsWith('<svg')&&qr.length<20000){
    const image=el('img',{alt:'Temporary TOTP enrollment QR code'});image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr);image.width=190;image.height=190;image.style.background='#fff';image.style.padding='9px';slot.append(image);
  }
- slot.append(el('p',{class:'hint'},'Manual enrollment secret — visible only until navigation or refresh:'));
+ slot.append(el('p',{class:'hint'},'Manual enrollment secret for this session'));
  const secret=el('code',{},pendingMfa.secret);secret.className='mfa-secret';slot.append(secret);
  showMfaVerification(slot,pendingMfa.id);
 }
@@ -119,7 +154,9 @@ function renderArchitecture(){
   p.append(rows);main.append(p);
   main.append(el('p',{class:'note'},'Historical source inventory is stored separately in the private Library. This interface cannot enroll nodes, spend provider budgets, bypass MFA, or promote production readiness.'));
 }
-function render(){main.replaceChildren();const views={overview:renderOverview,federation:renderFederation,integrations:renderIntegrations,evidence:renderEvidence,security:renderSecurity,architecture:renderArchitecture};(views[view]||renderOverview)();$('current-view').textContent=view.charAt(0).toUpperCase()+view.slice(1);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));}
+function render(){if(view!=='security')pendingMfa=null;main.replaceChildren();const views={operations:()=>renderOperations({main,settings,ensureToken,privilege:snapshot.privilege,ui:{el,append,intro,panel,kv,table},openSecurity:()=>document.querySelector('[data-view=security]').click()}),overview:renderOverview,federation:renderFederation,integrations:renderIntegrations,evidence:renderEvidence,security:renderSecurity,architecture:renderArchitecture};if(snapshot?.limited && !['security','operations'].includes(view)){
+  main.append(intro('LIMITED VIEW','Overview service unavailable','Operations and account security remain available. Refresh to retry the overview service.'));
+ }else (views[view]||renderOverview)();$('current-view').textContent=view.charAt(0).toUpperCase()+view.slice(1);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));}
 async function signOut(){try{if(auth)await fetch(settings.url+'/auth/v1/logout',{method:'POST',headers:{apikey:settings.publishableKey,Authorization:`Bearer ${auth.token}`}});}catch{}auth=null;snapshot=null;pendingMfa=null;location.reload();}
 async function init(){document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;if(snapshot)render();}));$('refresh').addEventListener('click',refreshData);$('signout').addEventListener('click',signOut);$('login').addEventListener('submit',signIn);$('request-code').addEventListener('click',requestCode);$('verify-code').addEventListener('click',verifyCode);try{settings=await jsonReq('/api/config');}catch(e){setMessage('Configuration unavailable: '+e.message,true);$('login-password').disabled=true;}}
 init();

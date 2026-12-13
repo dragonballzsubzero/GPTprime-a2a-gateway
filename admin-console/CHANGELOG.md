@@ -1,5 +1,12 @@
 # SAC Mainframe Admin Console release history
 
+## v1.4.0 candidate — 2026-12-13
+
+- Added founder-only diagnostics, server validation of the current session and a receipt chain with independent verification.
+- Separated direct worker status from the telemetry feed and v7 readiness report.
+- Added bounded recovery after ambiguous responses and an independent access route when overview is unavailable.
+- Kept all model and federation activation controls outside the diagnostic API.
+
 ## v1.2.0 — 2026-11-01
 - Added fixed-topic Europe PMC public bibliographic retrieval: allotopic expression, mitochondrial import, endovascular BCI.
 - Added `sac-research-harvest-v1` Deno Edge endpoint with verified Supabase Auth identity, enabled founder/admin allowlist, and mandatory AAL2 for retrieval writes.
