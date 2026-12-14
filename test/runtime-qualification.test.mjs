@@ -42,3 +42,16 @@ test("untrusted input cannot upgrade the evidence contract", async () => {
   assert.equal(result.runtime_qualification.computeFabric.jobDispatchEnabled, false);
   assert.equal(result.production_qualified, false);
 });
+
+test("bounded graph, checkpoint and task evidence stays non-authorizing", () => {
+  const a=runtimeQualification().acceleratorEvidence;
+  assert.equal(a.graphReplay.contextTokens,131072);
+  assert.equal(a.graphReplay.continuousGraphServingQualified,false);
+  assert.equal(a.checkpointRestore.tensors120b,543);
+  assert.equal(a.gsm8kSample.questionsPerModel,32);
+  assert.equal(a.tiledBF16.hardwareInterchangeable,false);
+  assert.equal(a.dispatchAuthorized,false);
+  assert.equal(a.productionQualified,false);
+  a.graphReplay.continuousGraphServingQualified=true;
+  assert.equal(runtimeQualification().acceleratorEvidence.graphReplay.continuousGraphServingQualified,false);
+});
