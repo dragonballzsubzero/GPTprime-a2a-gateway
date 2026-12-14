@@ -17,3 +17,28 @@ test("readiness remains GET-only",async()=>{
   const res=await ready.fetch(new Request("http://localhost/api/ready",{method:"POST"}));
   assert.equal(res.status,405);
 });
+
+test("accelerator results remain distinct from production readiness", () => {
+  const a = runtimeQualification().acceleratorEvidence;
+  assert.equal(a.modelQualityQualified, false);
+  assert.equal(a.dispatchAuthorized, false);
+  assert.equal(a.productionQualified, false);
+  assert.equal(a.directPlacement.precisionInterchangeable, false);
+  assert.equal(a.jobPair.interactiveServingQualified, false);
+  assert.equal(a.jobPair.physicalFaultDomainsVerified, false);
+  assert.ok(a.directPlacement.gptOss120b.packedVsTorchTop1 < a.directPlacement.positionsPerModel);
+  a.dispatchAuthorized = true;
+  assert.equal(runtimeQualification().acceleratorEvidence.dispatchAuthorized, false);
+});
+
+test("untrusted input cannot upgrade the evidence contract", async () => {
+  const res = await ready.fetch(new Request("http://localhost/api/ready?dispatchAuthorized=true", {
+    headers: {"x-provider-approved":"true"}
+  }));
+  const result = await res.json();
+  assert.equal(res.status, 503);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(result.runtime_qualification.acceleratorEvidence.dispatchAuthorized, false);
+  assert.equal(result.runtime_qualification.computeFabric.jobDispatchEnabled, false);
+  assert.equal(result.production_qualified, false);
+});
