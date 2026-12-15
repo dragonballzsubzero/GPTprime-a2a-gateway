@@ -1,0 +1,49 @@
+name: Verify GPT-OSS final-text adapter
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['qualification/oss/*.py', '.github/workflows/oss-final.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: oss-final-contract
+  cancel-in-progress: false
+jobs:
+  integration:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check input contract and available disk
+        run: |
+          python qualification/oss/smoke.py
+          df -h .
+          free -h
+          test "$(df --output=avail -B1 . | tail -1)" -gt 13000000000
+      - name: Verify the official CPU release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=llama-b12977-bin-ubuntu-x64.tar.gz
+          digest=$(gh api repos/ggml-org/llama.cpp/releases/tags/b12977 --jq '.assets[] | select(.name=="llama-b12977-bin-ubuntu-x64.tar.gz") | .digest')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ARCHIVE $digest"
+          curl -fsSL --retry 3 -o binary.tar.gz "https://github.com/ggml-org/llama.cpp/releases/download/b12977/$asset"
+          echo "${digest#sha256:}  binary.tar.gz" | sha256sum -c -
+          mkdir runtime
+          tar xzf binary.tar.gz -C runtime
+          find runtime -name llama-server
+      - name: Run two public protocol checks against verified 20B weights
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-all-errors --max-time 490 -o model.gguf https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf
+          python qualification/oss/smoke.py "$(find runtime -name llama-server -print -quit)" model.gguf

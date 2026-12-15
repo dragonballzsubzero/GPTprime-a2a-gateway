@@ -1,0 +1,94 @@
+name: Check distributed recovery on small workers
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['qualification/shared/fabric.py', 'qualification/shared/integration.py', 'qualification/shared/*.swift', 'qualification/shared/rooms.py', 'qualification/shared/test_shared.py', '.github/workflows/shared-oss.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shared-projection-ci
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: qualification/shared
+jobs:
+  lane0:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scores: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: result
+        run: python3 integration.py 0
+  lane1:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    outputs:
+      scores: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: result
+        run: python3 integration.py 1
+  lane2:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: windows-2025
+    timeout-minutes: 5
+    outputs:
+      scores: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: result
+        run: python integration.py 2
+  lane3:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: windows-11-arm
+    timeout-minutes: 5
+    outputs:
+      scores: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: result
+        run: python integration.py 3
+  lane4:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: macos-15
+    timeout-minutes: 5
+    outputs:
+      scores: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: result
+        run: python3 integration.py 4
+  combine:
+    needs: [lane0, lane1, lane2, lane3, lane4]
+    if: ${{ !cancelled() && github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check leases, parity, fencing and input validation
+        run: python3 -m unittest -q test_shared
+      - name: Reconstruct, independently verify, and test two missing lanes
+        env:
+          L0: ${{ needs.lane0.outputs.scores }}
+          L1: ${{ needs.lane1.outputs.scores }}
+          L2: ${{ needs.lane2.outputs.scores }}
+          L3: ${{ needs.lane3.outputs.scores }}
+          L4: ${{ needs.lane4.outputs.scores }}
+        run: python3 integration.py verify

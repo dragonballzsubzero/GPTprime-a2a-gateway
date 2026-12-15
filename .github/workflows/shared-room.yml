@@ -1,0 +1,79 @@
+name: Verify multi-host allocation with an interrupted worker
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['qualification/shared/cross_host.py', '.github/workflows/shared-room.yml']
+permissions:
+  contents: read
+concurrency:
+  group: shared-room-integration
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: qualification/shared
+jobs:
+  room:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      room: ${{ steps.make.outputs.room }}
+      join: ${{ steps.make.outputs.join }}
+      admin: ${{ steps.make.outputs.admin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: make
+        run: python3 cross_host.py setup
+  host:
+    needs: room
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify host role on a fixed workload and terminate
+        shell: bash
+        env:
+          ROOM: ${{ needs.room.outputs.room }}
+          ROLE_TOKEN: ${{ needs.room.outputs.admin }}
+        run: |
+          echo "::add-mask::$ROOM"
+          echo "::add-mask::$ROLE_TOKEN"
+          python3 cross_host.py host
+  peer:
+    needs: room
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify peer role on a fixed workload and terminate
+        shell: bash
+        env:
+          ROOM: ${{ needs.room.outputs.room }}
+          ROLE_TOKEN: ${{ needs.room.outputs.join }}
+        run: |
+          echo "::add-mask::$ROOM"
+          echo "::add-mask::$ROLE_TOKEN"
+          python3 cross_host.py peer
+  leave:
+    needs: room
+    runs-on: windows-2025
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify leave role on a fixed workload and terminate
+        shell: bash
+        env:
+          ROOM: ${{ needs.room.outputs.room }}
+          ROLE_TOKEN: ${{ needs.room.outputs.join }}
+        run: |
+          echo "::add-mask::$ROOM"
+          echo "::add-mask::$ROLE_TOKEN"
+          python cross_host.py leave

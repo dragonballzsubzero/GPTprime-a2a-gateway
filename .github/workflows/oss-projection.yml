@@ -1,0 +1,52 @@
+name: Validate split GPT-OSS projection
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['qualification/projection/*.py', 'qualification/projection/*.swift', '.github/workflows/oss-projection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: projection-integration
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: qualification/projection
+jobs:
+  left:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: macos-15
+    timeout-minutes: 6
+    outputs:
+      score: ${{ steps.project.outputs.partial }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: project
+        run: python3 verify.py left
+  right:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: macos-15
+    timeout-minutes: 6
+    outputs:
+      score: ${{ steps.project.outputs.partial }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: project
+        run: python3 verify.py right
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    needs: [left, right]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare the combined projection with the independent full-width CPU reference
+        env:
+          LEFT: ${{ needs.left.outputs.score }}
+          RIGHT: ${{ needs.right.outputs.score }}
+        run: python3 verify.py verify

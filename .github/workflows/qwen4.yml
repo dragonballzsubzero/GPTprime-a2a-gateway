@@ -1,0 +1,127 @@
+name: Verify two-lane Qwen4 sparse attention on x86 and Arm
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['qualification/qwen4/*.py', '.github/workflows/qwen4.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qwen4-component
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: qualification/qwen4
+jobs:
+  rank0:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    outputs:
+      packet: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        run: .venv/bin/python split.py rank 0
+  rank1:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 7
+    outputs:
+      packet: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        run: .venv/bin/python split.py rank 1
+  attend0:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    needs: [rank0, rank1]
+    outputs:
+      packet: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        env:
+          R0: ${{ needs.rank0.outputs.packet }}
+          R1: ${{ needs.rank1.outputs.packet }}
+        run: .venv/bin/python split.py attend 0
+  attend1:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 7
+    needs: [rank0, rank1]
+    outputs:
+      packet: ${{ steps.result.outputs.packet }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        env:
+          R0: ${{ needs.rank0.outputs.packet }}
+          R1: ${{ needs.rank1.outputs.packet }}
+        run: .venv/bin/python split.py attend 1
+  verify:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    needs: [rank0, rank1, attend0, attend1]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - run: .venv/bin/python -m unittest -v test_split
+      - id: result
+        env:
+          R0: ${{ needs.rank0.outputs.packet }}
+          R1: ${{ needs.rank1.outputs.packet }}
+          A0: ${{ needs.attend0.outputs.packet }}
+          A1: ${{ needs.attend1.outputs.packet }}
+        run: .venv/bin/python split.py verify
+  recover:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    needs: [rank1, attend0]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        env:
+          EXPECTED_MISSING: "R0 A1"
+          R1: ${{ needs.rank1.outputs.packet }}
+          A0: ${{ needs.attend0.outputs.packet }}
+        run: .venv/bin/python split.py verify
