@@ -1,0 +1,355 @@
+{
+  "version": "1.12",
+  "window": "2026-12-14/15 Eastern",
+  "model": {
+    "repo": "openai/gpt-oss-20b",
+    "rev": "6cee5e81ee83917806bbde320786a8fb61efebee",
+    "rows": 256,
+    "width": 2880,
+    "vector_count": 4,
+    "digest": "ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0",
+    "tolerance": 0.00002
+  },
+  "pilot": {
+    "commit": "3a2502427a31e660ded3c84b5bf9952b310dd218",
+    "workflow": 49459839665,
+    "jobs": [
+      {
+        "job": 152253877214,
+        "name": "lane2",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 2, \"os\": \"Windows\", \"arch\": \"AMD64\", \"tiles\": [2, 8, 14, 15, 21, 27, 33, 39], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797307373167287400, \"end_ns\": 1797307374883074500, \"execution_ms\": 167.97}"
+        ]
+      },
+      {
+        "job": 152253877717,
+        "name": "lane1",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 1, \"os\": \"Linux\", \"arch\": \"aarch64\", \"tiles\": [1, 7, 13, 19, 20, 26, 32, 38], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797307366830462515, \"end_ns\": 1797307367939510052, \"execution_ms\": 49.25}"
+        ]
+      },
+      {
+        "job": 152253877725,
+        "name": "lane3",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 3, \"os\": \"Windows\", \"arch\": \"ARM64\", \"tiles\": [3, 9, 10, 16, 22, 28, 34, 35], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797307378959573900, \"end_ns\": 1797307380843150100, \"execution_ms\": 152.03}"
+        ]
+      },
+      {
+        "job": 152253877778,
+        "name": "lane4",
+        "conclusion": "success",
+        "lines": [
+          "METAL Apple Paravirtual device command completed",
+          "WORKER {\"lane\": 4, \"os\": \"Darwin\", \"arch\": \"arm64\", \"tiles\": [4, 5, 11, 17, 23, 29, 30, 36], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797307365465276000, \"end_ns\": 1797307373101609000, \"execution_ms\": 5672.96}"
+        ]
+      },
+      {
+        "job": 152253877838,
+        "name": "lane0",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 0, \"os\": \"Linux\", \"arch\": \"x86_64\", \"tiles\": [0, 6, 12, 18, 24, 25, 31, 37], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797307364692822926, \"end_ns\": 1797307365307237402, \"execution_ms\": 57.32}"
+        ]
+      },
+      {
+        "job": 152254082649,
+        "name": "combine",
+        "conclusion": "success",
+        "lines": [
+          "PEAK_JOB_WINDOWS 2",
+          "COMBINED {\"outputs\": 1024, \"repaired\": [], \"max_abs\": 7.578637450933456e-08, \"sha256\": \"a8a6082eb7a3f77ef0bdf8032d75c1b6cc653cf585b9da14587e3878f8380ee1\"}",
+          "DROPPED 0 {\"outputs\": 1024, \"repaired\": [0, 6, 12, 18, 25, 31, 37], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"80972ea40dc297d90b16f4da18b52ca13aa76499cf83b017856f5bded09d8a55\"}",
+          "DROPPED 1 {\"outputs\": 1024, \"repaired\": [1, 7, 13, 20, 26, 32, 38], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"90d0bded1debc380062d403d934f7f99a2ae293edf7e38fe31ef6823358f01c9\"}",
+          "DROPPED 2 {\"outputs\": 1024, \"repaired\": [2, 8, 15, 21, 27, 33], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"3eaeefd37bfb11b972a8f9313a5b82c35afc2a36d20d0c080a810a93f3d96a77\"}",
+          "DROPPED 3 {\"outputs\": 1024, \"repaired\": [3, 10, 16, 22, 28, 35], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"2a6f3335edb58c59dc1ee672d7847dca1aa0c711f9feabd1ee04b84e38bc25f5\"}",
+          "DROPPED 4 {\"outputs\": 1024, \"repaired\": [5, 11, 17, 23, 30, 36], \"max_abs\": 0.0, \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\"}",
+          "REASSIGNED [0, 6, 12, 18, 20, 25, 31, 37] {\"outputs\": 1024, \"repaired\": [1, 7, 13, 26, 32, 38], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"b296c8169c81b07c65ddecd89a2951c954dd138ea8e01b570b037a2ad63170f0\"}",
+          "CORRUPTION_REJECTED",
+          "PASS 5 lanes 1024 outputs"
+        ]
+      }
+    ]
+  },
+  "combined": {
+    "commit": "dcab5c1a47da2b804f038eb12f7462369add9654",
+    "workflow": 49461414628,
+    "jobs": [
+      {
+        "job": 152259924598,
+        "name": "lane4",
+        "conclusion": "success",
+        "lines": [
+          "METAL Apple Paravirtual device command completed",
+          "WORKER {\"lane\": 4, \"os\": \"Darwin\", \"arch\": \"arm64\", \"tiles\": [4, 5, 11, 17, 23, 29, 30, 36], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797308168679356000, \"end_ns\": 1797308177819231000, \"execution_ms\": 7748.64}"
+        ]
+      },
+      {
+        "job": 152259924721,
+        "name": "lane2",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 2, \"os\": \"Windows\", \"arch\": \"AMD64\", \"tiles\": [2, 8, 14, 15, 21, 27, 33, 39], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797308175500293700, \"end_ns\": 1797308177452540800, \"execution_ms\": 101.21}"
+        ]
+      },
+      {
+        "job": 152259924724,
+        "name": "lane0",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 0, \"os\": \"Linux\", \"arch\": \"x86_64\", \"tiles\": [0, 6, 12, 18, 24, 25, 31, 37], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797308166333192238, \"end_ns\": 1797308167424531444, \"execution_ms\": 28.77}"
+        ]
+      },
+      {
+        "job": 152259924752,
+        "name": "lane3",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 3, \"os\": \"Windows\", \"arch\": \"ARM64\", \"tiles\": [3, 9, 10, 16, 22, 28, 34, 35], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797308179503485200, \"end_ns\": 1797308180804883600, \"execution_ms\": 192.16}"
+        ]
+      },
+      {
+        "job": 152259924987,
+        "name": "lane1",
+        "conclusion": "success",
+        "lines": [
+          "WORKER {\"lane\": 1, \"os\": \"Linux\", \"arch\": \"aarch64\", \"tiles\": [1, 7, 13, 19, 20, 26, 32, 38], \"output\": 256, \"source\": \"ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0\", \"begin_ns\": 1797308168153010379, \"end_ns\": 1797308168923483086, \"execution_ms\": 49.8}"
+        ]
+      },
+      {
+        "job": 152260112457,
+        "name": "combine",
+        "conclusion": "success",
+        "lines": [
+          "PEAK_JOB_WINDOWS 2",
+          "COMBINED {\"outputs\": 1024, \"repaired\": [], \"max_abs\": 7.578637450933456e-08, \"sha256\": \"a8a6082eb7a3f77ef0bdf8032d75c1b6cc653cf585b9da14587e3878f8380ee1\"}",
+          "DROPPED 0 {\"outputs\": 1024, \"repaired\": [0, 6, 12, 18, 25, 31, 37], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"80972ea40dc297d90b16f4da18b52ca13aa76499cf83b017856f5bded09d8a55\"}",
+          "DROPPED 1 {\"outputs\": 1024, \"repaired\": [1, 7, 13, 20, 26, 32, 38], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"90d0bded1debc380062d403d934f7f99a2ae293edf7e38fe31ef6823358f01c9\"}",
+          "DROPPED 2 {\"outputs\": 1024, \"repaired\": [2, 8, 15, 21, 27, 33], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"3eaeefd37bfb11b972a8f9313a5b82c35afc2a36d20d0c080a810a93f3d96a77\"}",
+          "DROPPED 3 {\"outputs\": 1024, \"repaired\": [3, 10, 16, 22, 28, 35], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"2a6f3335edb58c59dc1ee672d7847dca1aa0c711f9feabd1ee04b84e38bc25f5\"}",
+          "DROPPED 4 {\"outputs\": 1024, \"repaired\": [5, 11, 17, 23, 30, 36], \"max_abs\": 0.0, \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\"}",
+          "REASSIGNED [0, 6, 12, 18, 20, 25, 31, 37] {\"outputs\": 1024, \"repaired\": [1, 7, 13, 26, 32, 38], \"max_abs\": 6.317859515547752e-07, \"sha256\": \"b296c8169c81b07c65ddecd89a2951c954dd138ea8e01b570b037a2ad63170f0\"}",
+          "CORRUPTION_REJECTED",
+          "PASS 5 lanes 1024 outputs"
+        ]
+      }
+    ]
+  },
+  "allocation": [
+    {
+      "commit": "d463cde7b16c9905409544a389ae1cc1f907636e",
+      "release": "0e8f0b0ec804718a65d16a0ce0186fc02b6a9a0d",
+      "workflow": 49460856306,
+      "jobs": [
+        {
+          "job": 152257264732,
+          "name": "room",
+          "conclusion": "success",
+          "lines": []
+        },
+        {
+          "job": 152257327035,
+          "name": "leave",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED leave Windows AMD64 first_tile 5",
+            "WITHDRAWN 5 without returning a result"
+          ]
+        },
+        {
+          "job": 152257327040,
+          "name": "host",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED host Linux x86_64 first_tile 0",
+            "LIVE_CHECK {\"role\": \"host\", \"tiles\": [0, 15, 30, 6, 11, 21, 26, 36, 12, 17, 27, 37, 3, 23, 33], \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\", \"outputs\": 1024, \"max_abs\": 0.0, \"peak_leases\": 3, \"elapsed_ms\": 9349, \"rejected\": 0, \"expired\": 1, \"repaired\": [5]}"
+          ]
+        },
+        {
+          "job": 152257327055,
+          "name": "peer",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED peer Linux aarch64 first_tile 10",
+            "LIVE_CHECK {\"role\": \"peer\", \"tiles\": [10, 20, 25, 35, 1, 16, 31, 7, 2, 22, 32, 8, 13, 18, 28, 38, 9], \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\", \"outputs\": 1024, \"max_abs\": 0.0, \"peak_leases\": 3, \"elapsed_ms\": 9349, \"rejected\": 0, \"expired\": 1, \"repaired\": [5]}"
+          ]
+        }
+      ]
+    },
+    {
+      "commit": "dcab5c1a47da2b804f038eb12f7462369add9654",
+      "release": "339965ea711f1828346b952caf609503a753d0fa",
+      "workflow": 49461414576,
+      "jobs": [
+        {
+          "job": 152259140059,
+          "name": "room",
+          "conclusion": "success",
+          "lines": []
+        },
+        {
+          "job": 152259234528,
+          "name": "leave",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED leave Windows AMD64 first_tile 10",
+            "WITHDRAWN 10 without returning a result"
+          ]
+        },
+        {
+          "job": 152259234569,
+          "name": "peer",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED peer Linux aarch64 first_tile 5",
+            "LIVE_CHECK {\"role\": \"peer\", \"tiles\": [5, 15, 20, 30, 1, 11, 26, 36, 21, 2, 7, 17, 27, 37, 13, 33, 18, 23, 38, 14], \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\", \"outputs\": 1024, \"max_abs\": 0.0, \"peak_leases\": 3, \"elapsed_ms\": 3680, \"rejected\": 0, \"hedged\": 1, \"retired\": 1, \"expired\": 0, \"repaired\": [10]}"
+          ]
+        },
+        {
+          "job": 152259234610,
+          "name": "host",
+          "conclusion": "success",
+          "lines": [
+            "CONNECTED host Linux x86_64 first_tile 0",
+            "LIVE_CHECK {\"role\": \"host\", \"tiles\": [0, 25, 35, 6, 16, 31, 12, 22, 32, 3, 8, 28], \"sha256\": \"fbe9c72e68f8e1dd30d0a884530d701130a03024488b3198f23fcf9e83a10b9c\", \"outputs\": 1024, \"max_abs\": 0.0, \"peak_leases\": 3, \"elapsed_ms\": 3680, \"rejected\": 0, \"hedged\": 1, \"retired\": 1, \"expired\": 0, \"repaired\": [10]}"
+          ]
+        }
+      ]
+    }
+  ],
+  "browser": {
+    "source": "visible UI observations on initial release, no provider attestations",
+    "hardware": "CPU Web Workers in Chrome",
+    "joined_tabs": 2,
+    "same_browser": true,
+    "counts": [
+      1,
+      1,
+      11,
+      11,
+      8
+    ],
+    "service_contribution": 8,
+    "peak_leases": 4,
+    "outputs": 1024,
+    "joined_seconds": 1.33,
+    "withheld_repaired": 7,
+    "service_disabled_trials_workers_and_seconds": [
+      [
+        1,
+        3.61
+      ],
+      [
+        4,
+        0.87
+      ],
+      [
+        4,
+        0.86
+      ],
+      [
+        1,
+        3.03
+      ],
+      [
+        1,
+        3.09
+      ],
+      [
+        4,
+        0.9
+      ]
+    ],
+    "observed_max_abs": 3.78e-10
+  },
+  "offline": {
+    "commit": "d5b804d79eb53d6ab07229ba20eb1b71a33f6a82",
+    "workflow": 49494922160,
+    "jobs": [
+      {
+        "name": "verify (ubuntu-24.04)",
+        "id": 152370409938,
+        "conclusion": "success"
+      },
+      {
+        "name": "verify (ubuntu-24.04-arm)",
+        "id": 152370410397,
+        "conclusion": "success"
+      },
+      {
+        "name": "verify (windows-2025)",
+        "id": 152370410465,
+        "conclusion": "success"
+      }
+    ],
+    "trial": "Python random.Random(912), randrange(-64,64) per entry of A then B in row order",
+    "dims": [
+      512,
+      384,
+      256
+    ],
+    "source": "2b59a968a92e90c7a86144603fdcd4085f6a3707a7953bafcd6b03ce8914a881",
+    "local_repetitions": [
+      {
+        "workers": 1,
+        "accepted": [
+          64
+        ],
+        "seconds": 7.3632,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      },
+      {
+        "workers": 4,
+        "accepted": [
+          17,
+          18,
+          17,
+          14
+        ],
+        "seconds": 6.7379,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      },
+      {
+        "workers": 4,
+        "accepted": [
+          19,
+          16,
+          14,
+          16
+        ],
+        "seconds": 7.0642,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      },
+      {
+        "workers": 1,
+        "accepted": [
+          64
+        ],
+        "seconds": 7.0147,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      },
+      {
+        "workers": 1,
+        "accepted": [
+          64
+        ],
+        "seconds": 7.5881,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      },
+      {
+        "workers": 4,
+        "accepted": [
+          14,
+          13,
+          21,
+          17
+        ],
+        "seconds": 3.2041,
+        "hash": "6572b7bbc1a8402427f3acd727880f800b9ad4ca971568e668f9196ea8a30909"
+      }
+    ]
+  }
+}
