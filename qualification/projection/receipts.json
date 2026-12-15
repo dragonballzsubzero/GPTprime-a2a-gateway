@@ -1,0 +1,36 @@
+{
+  "workflow": 49446034288,
+  "commit": "bbb708dd12d4c750e894cfd73a3d6973fd9f1514",
+  "checkpoint_revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+  "jobs": [
+    {
+      "job": 152207333339,
+      "logs": [
+        "﻿2026-12-15T02:31:25.6983440Z Current runner version: '2.338.2'",
+        "2026-12-15T02:31:35.4746400Z METAL_DEVICE Apple Paravirtual device start 0 completed true",
+        "2026-12-15T02:31:35.4896850Z ROWS_SHA256 ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0"
+      ]
+    },
+    {
+      "job": 152207333790,
+      "logs": [
+        "﻿2026-12-15T02:26:28.1381900Z Current runner version: '2.338.2'",
+        "2026-12-15T02:26:44.4279510Z METAL_DEVICE Apple Paravirtual device start 1440 completed true",
+        "2026-12-15T02:26:44.4593630Z ROWS_SHA256 ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0"
+      ]
+    },
+    {
+      "job": 152212249216,
+      "logs": [
+        "﻿2026-12-15T02:31:41.8996903Z Current runner version: '2.338.2'",
+        "2026-12-15T02:31:44.8339571Z ROWS_SHA256 ef338360eb37525a2f73aa5e0b8d2ea83f8ed6c5f372974d39a976306c37a7d0",
+        "2026-12-15T02:31:44.8341539Z VERIFIED left 256 max_abs 2.9802322387695312e-08",
+        "2026-12-15T02:31:44.8343609Z VERIFIED right 256 max_abs 4.470348358154297e-08",
+        "2026-12-15T02:31:44.8345506Z VERIFIED both-metal 256 max_abs 3.259629011154175e-08",
+        "2026-12-15T02:31:44.8347777Z VERIFIED omit-left 256 max_abs 4.470348358154297e-08",
+        "2026-12-15T02:31:44.8349317Z VERIFIED omit-right 256 max_abs 2.9802322387695312e-08",
+        "2026-12-15T02:31:44.8350756Z REJECTED incomplete receipt"
+      ]
+    }
+  ]
+}
