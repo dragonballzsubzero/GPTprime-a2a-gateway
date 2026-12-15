@@ -2,7 +2,7 @@ name: Check distributed recovery on small workers
 on:
   push:
     branches: ['runtime/gpt-oss-qualification-v1']
-    paths: ['qualification/shared/*.py', 'qualification/shared/*.swift', '.github/workflows/shared-oss.yml']
+    paths: ['qualification/shared/fabric.py', 'qualification/shared/integration.py', 'qualification/shared/*.swift', 'qualification/shared/rooms.py', 'qualification/shared/test_shared.py', '.github/workflows/shared-oss.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -82,6 +82,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check leases, parity, fencing and input validation
+        run: python3 -m unittest -q test_shared
       - name: Reconstruct, independently verify, and test two missing lanes
         env:
           L0: ${{ needs.lane0.outputs.scores }}

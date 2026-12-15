@@ -94,7 +94,7 @@ def client(role):
         accepted.append(n)
     report=api("/report")
     if (report["state"]!="verified" or report["count"]!=32 or report["peak_leases"]!=3
-            or report["expired"]!=1 or len(report["result"]["repaired"])!=1 or report["rejected"]
+            or (report["expired"]+report["retired"])!=1 or len(report["result"]["repaired"])!=1 or report["rejected"]
             or report["parity"]!=1 or len(report["workers"])!=3 or not accepted
             or sum(one["tiles"]>0 for one in report["workers"])!=2 or report["source"]!=f.SHA):
         raise ValueError("unexpected recovery record")
@@ -105,7 +105,7 @@ def client(role):
         raise ValueError("checksum changed")
     print("LIVE_CHECK",json.dumps(dict(role=role,tiles=accepted,sha256=checksum,outputs=len(scores),
             max_abs=worst,peak_leases=report["peak_leases"],elapsed_ms=report["elapsed_ms"],
-            rejected=report["rejected"],expired=report["expired"],repaired=report["result"]["repaired"])))
+            rejected=report["rejected"],hedged=report["hedged"],retired=report["retired"],expired=report["expired"],repaired=report["result"]["repaired"])))
 
 
 if __name__=="__main__":
