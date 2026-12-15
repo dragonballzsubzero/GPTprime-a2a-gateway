@@ -1,0 +1,152 @@
+name: Gateway coded score recovery
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths: ['src/coded-matrix.mjs', 'qualification/digits/**', '.github/workflows/coded-gateway.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+jobs:
+  fixture:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      reference: ${{ steps.data.outputs.reference }}
+      worker0: ${{ steps.data.outputs.worker0 }}
+      worker1: ${{ steps.data.outputs.worker1 }}
+      worker2: ${{ steps.data.outputs.worker2 }}
+      worker3: ${{ steps.data.outputs.worker3 }}
+      worker4: ${{ steps.data.outputs.worker4 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --no-deps --only-binary=:all: scikit-learn==1.8.0'
+      - id: data
+        run: python qualification/digits/fixture.py
+  worker0:
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      fragment: ${{ steps.result.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: x64
+      - run: cc -O2 -Wall -Wextra -Werror qualification/digits/worker.c -o worker
+      - id: result
+        env:
+          RANK: '0'
+          PACKET: ${{ needs.fixture.outputs.worker0 }}
+        run: node qualification/digits/probe.mjs worker native
+  worker1:
+    needs: fixture
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 6
+    outputs:
+      fragment: ${{ steps.result.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: arm64
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: result
+        env:
+          RANK: '1'
+          PACKET: ${{ needs.fixture.outputs.worker1 }}
+        run: node qualification/digits/probe.mjs worker python
+  worker2:
+    needs: fixture
+    runs-on: macos-15
+    timeout-minutes: 6
+    outputs:
+      fragment: ${{ steps.result.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: arm64
+      - run: xcrun swiftc -framework CoreGraphics -framework Metal qualification/digits/worker.swift -o worker
+      - id: result
+        env:
+          RANK: '2'
+          PACKET: ${{ needs.fixture.outputs.worker2 }}
+        run: node qualification/digits/probe.mjs worker metal
+  worker3:
+    needs: fixture
+    runs-on: windows-2025
+    timeout-minutes: 6
+    outputs:
+      fragment: ${{ steps.result.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: x64
+      - id: result
+        env:
+          RANK: '3'
+          PACKET: ${{ needs.fixture.outputs.worker3 }}
+        run: node qualification/digits/probe.mjs worker js
+  worker4:
+    needs: fixture
+    runs-on: windows-11-arm
+    timeout-minutes: 6
+    outputs:
+      fragment: ${{ steps.result.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: arm64
+      - id: result
+        env:
+          RANK: '4'
+          PACKET: ${{ needs.fixture.outputs.worker4 }}
+        run: node qualification/digits/probe.mjs worker js
+  verify:
+    needs: [fixture, worker0, worker1, worker2, worker3, worker4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test every two-worker erasure and reject invalid fragments
+        env:
+          REFERENCE: ${{ needs.fixture.outputs.reference }}
+          P0: ${{ needs.worker0.outputs.fragment }}
+          P1: ${{ needs.worker1.outputs.fragment }}
+          P2: ${{ needs.worker2.outputs.fragment }}
+          P3: ${{ needs.worker3.outputs.fragment }}
+          P4: ${{ needs.worker4.outputs.fragment }}
+        run: node qualification/digits/probe.mjs verify
