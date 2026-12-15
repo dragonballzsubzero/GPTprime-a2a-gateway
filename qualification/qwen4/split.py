@@ -115,11 +115,16 @@ def chunk(x, pos, proj):
 
 
 def merge(parts):
+    if len(parts) != LANES or any(p.shape != (16, 258) for p in parts):
+        raise ValueError("missing or malformed stripe")
     a = np.stack(parts)
-    if not np.isfinite(a).all() or (a[..., 1] < 1).any():
+    if not np.isfinite(a).all() or (a[..., 1] < 1).any() or (a[..., 1] > 2051).any():
         raise ValueError("invalid partial")
     scale = np.exp(a[..., :1] - a[..., :1].max(0))
-    return (scale * a[..., 2:]).sum(0) / (scale * a[..., 1:2]).sum(0)
+    result = (scale * a[..., 2:]).sum(0) / (scale * a[..., 1:2]).sum(0)
+    if not np.isfinite(result).all():
+        raise ValueError("nonfinite result")
+    return result
 
 
 def reference(x, proj):
@@ -158,7 +163,16 @@ def main(action, lane):
         return emit("rank", lane, rows, manifest())
     for name in ("indexer.index_qk_proj", "indexer.q_layernorm", "indexer.k_layernorm"):
         load(name)
-    parts = [validate_rows(unpack(os.environ[f"R{i}"], "rank", i, (K, 2), manifest()), i) for i in range(LANES)]
+    parts, recovered = [], []
+    for i in range(LANES):
+        value = os.getenv(f"R{i}")
+        if value:
+            rows = unpack(value, "rank", i, (K, 2), manifest())
+        else:
+            ids = np.arange(i, GROUPS, LANES)
+            rows = top(ids, rank(x, ids))
+            recovered.append(f"R{i}")
+        parts.append(validate_rows(rows, i))
     selected = select(parts)
     selection = digest(selected.astype("<i8").tobytes())
     proj = projections(x)
@@ -167,7 +181,17 @@ def main(action, lane):
         return emit("attend", lane, chunk(x, indices(selected, lane), proj), binding)
     if action != "verify":
         raise ValueError("unknown role")
-    received = [unpack(os.environ[f"A{i}"], "attend", i, (16, 258), binding) for i in range(LANES)]
+    received = []
+    for i in range(LANES):
+        value = os.getenv(f"A{i}")
+        if value:
+            received.append(unpack(value, "attend", i, (16, 258), binding))
+        else:
+            received.append(chunk(x, indices(selected, i), proj))
+            recovered.append(f"A{i}")
+    # CI asserts the actual transport pattern so an all-local run cannot pass as distributed.
+    if recovered != os.environ.get("EXPECTED_MISSING", "").split():
+        raise ValueError(("unexpected transport", recovered))
     order, scores, gold = reference(x, proj)
     np.testing.assert_array_equal(selected, order)
     for i in range(LANES):
@@ -187,7 +211,7 @@ def main(action, lane):
         errors[str(missing)] = float(np.max(np.abs(result - target)))
     print("VERIFIED_QSA", json.dumps(dict(revision=REV, layer=3, positions=N, groups=GROUPS,
           selected=K, tail=N % 4, positions_per_lane=[len(indices(selected, i)) for i in range(LANES)],
-          outputs=len(target), selection=selection, fixture_sha256=manifest(),
+          outputs=len(target), recovered=recovered, selection=selection, fixture_sha256=manifest(),
           max_abs_by_removed_lane=errors, tensors=digests), sort_keys=True))
 
 

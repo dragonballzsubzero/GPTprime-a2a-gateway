@@ -98,10 +98,30 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - run: .venv/bin/python -m unittest -v test_split
       - id: result
         env:
           R0: ${{ needs.rank0.outputs.packet }}
           R1: ${{ needs.rank1.outputs.packet }}
           A0: ${{ needs.attend0.outputs.packet }}
           A1: ${{ needs.attend1.outputs.packet }}
+        run: .venv/bin/python split.py verify
+  recover:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    needs: [rank1, attend0]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install numeric dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - id: result
+        env:
+          EXPECTED_MISSING: "R0 A1"
+          R1: ${{ needs.rank1.outputs.packet }}
+          A0: ${{ needs.attend0.outputs.packet }}
         run: .venv/bin/python split.py verify
