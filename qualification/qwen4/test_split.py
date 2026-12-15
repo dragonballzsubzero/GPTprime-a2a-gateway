@@ -54,6 +54,36 @@ class SplitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 s.top(np.array([1]), np.array([value]))
 
+    def test_complete_rank_coverage(self):
+        parts = [s.top(np.arange(i, s.GROUPS, 2), np.ones(s.GROUPS // 2)) for i in range(2)]
+        for invalid in (parts[:1], parts[::-1], parts + parts, [parts[0]] * 2,
+                        [parts[0][:-1], parts[1]], [None, parts[1]]):
+            with self.assertRaises(ValueError):
+                s.select(invalid)
+        np.testing.assert_array_equal(s.select(parts), np.arange(s.K))
+
+    def test_all_winners_on_one_lane(self):
+        parts = [s.top(np.arange(i, s.GROUPS, 2), np.full(s.GROUPS // 2, i)) for i in range(2)]
+        selected = s.select(parts)
+        counts = [len(s.indices(selected, i)) for i in range(2)]
+        self.assertEqual(counts, [0, 2051])
+        idle = s.chunk(None, s.indices(selected, 0), None)
+        full = np.ones((16, 258))
+        full[:, 0] = -10000.0
+        full[:, 1] = 2
+        np.testing.assert_array_equal(s.merge([idle, full], counts), np.full((16, 256), 0.5))
+        for states, sizes in [([full], counts), ([full, full], counts), ([idle, full], [4, 2047]),
+                              ([idle, full], [0, 2048]), ([idle, full], [-4, 2055]),
+                              ([idle, full], [False, 2051]), ([idle, full], [0, 0])]:
+            with self.assertRaises(ValueError):
+                s.merge(states, sizes)
+
+    def test_impossible_per_lane_denominator(self):
+        p = np.ones((16, 258))
+        p[0, 1] = 5
+        with self.assertRaises(ValueError):
+            s.merge([p, p], [4, 2047])
+
     def test_transport(self):
         for start, size in ((-1, 1), (0, 0), (0, 34000001), (weights.LENGTH[32], 1)):
             with self.assertRaises(ValueError):

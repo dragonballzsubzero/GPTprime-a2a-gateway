@@ -76,6 +76,10 @@ def unpack(value, tag, lane, shape, binding):
 
 
 def validate_rows(arr, lane):
+    if lane not in range(LANES) or not isinstance(arr, np.ndarray) or arr.shape != (K, 2):
+        raise ValueError("missing or malformed ranking")
+    if not np.isfinite(arr).all():
+        raise ValueError("nonfinite ranking")
     ids = arr[:, 0]
     if (np.any(ids < 0) or np.any(ids >= GROUPS) or np.any(ids % LANES != lane)
             or len(np.unique(ids)) != K or np.any(arr[:, 1] < 0)
@@ -85,7 +89,9 @@ def validate_rows(arr, lane):
 
 
 def select(parts):
-    rows = np.concatenate(parts)
+    if len(parts) != LANES:
+        raise ValueError("missing ranking partition")
+    rows = np.concatenate([validate_rows(part, i) for i, part in enumerate(parts)])
     return top(rows[:, 0], rows[:, 1])[:, 0].astype(np.int64)
 
 
@@ -104,6 +110,10 @@ def projections(x):
 
 
 def chunk(x, pos, proj):
+    if not len(pos):
+        # Explicit neutral packet. The coordinator checks its occupancy against
+        # the selected positions, so a lost packet cannot count as an idle lane.
+        return np.zeros((16, 258), dtype=np.float64)
     q, _, wk, nk, wv = proj
     k = rotate(norm((x[pos] @ wk.T).reshape(-1, 2, 256), nk), pos)
     v = (x[pos] @ wv.T).reshape(-1, 2, 256)
@@ -114,12 +124,25 @@ def chunk(x, pos, proj):
                            weights @ v.transpose(1, 0, 2)), -1).reshape(16, 258)
 
 
-def merge(parts):
-    if len(parts) != LANES or any(p.shape != (16, 258) for p in parts):
+def merge(parts, counts=None):
+    if len(parts) != LANES or any(not isinstance(p, np.ndarray) or p.shape != (16, 258) for p in parts):
         raise ValueError("missing or malformed stripe")
-    a = np.stack(parts)
-    if not np.isfinite(a).all() or (a[..., 1] < 1).any() or (a[..., 1] > 2051).any():
-        raise ValueError("invalid partial")
+    expected = K * 4 + N % 4
+    if counts is not None:
+        if (len(counts) != LANES or any(type(n) is not int or n < 0 for n in counts)
+                or sum(counts) != expected or counts[0] % 4 != 0 or counts[-1] % 4 != N % 4):
+            raise ValueError("bad stripe counts")
+    active = []
+    for i, part in enumerate(parts):
+        bound = expected if counts is None else counts[i]
+        if not bound:
+            if np.any(part != 0):
+                raise ValueError("unexpected contribution from idle stripe")
+            continue
+        if (not np.isfinite(part).all() or (part[:, 1] < 1).any() or (part[:, 1] > bound).any()):
+            raise ValueError("invalid partial")
+        active.append(part)
+    a = np.stack(active)
     scale = np.exp(a[..., :1] - a[..., :1].max(0))
     result = (scale * a[..., 2:]).sum(0) / (scale * a[..., 1:2]).sum(0)
     if not np.isfinite(result).all():
@@ -172,7 +195,7 @@ def main(action, lane):
             ids = np.arange(i, GROUPS, LANES)
             rows = top(ids, rank(x, ids))
             recovered.append(f"R{i}")
-        parts.append(validate_rows(rows, i))
+        parts.append(rows)
     selected = select(parts)
     selection = digest(selected.astype("<i8").tobytes())
     proj = projections(x)
@@ -204,7 +227,7 @@ def main(action, lane):
     for missing in (None, 0, 1):
         # Recovery recomputes only the missing position stripe on the verifier.
         used = [chunk(x, indices(selected, i), proj) if i == missing else received[i] for i in range(LANES)]
-        combined = merge(used)
+        combined = merge(used, [len(indices(selected, i)) for i in range(LANES)])
         result = out @ (gate * combined).ravel()
         for got, want in ((combined, gold), (result, target)):
             np.testing.assert_allclose(got, want, rtol=1e-9, atol=1e-9, equal_nan=False)
