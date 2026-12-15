@@ -1,0 +1,33 @@
+name: Verify portable offline workers
+on:
+  push:
+    branches: ['runtime/gpt-oss-qualification-v1']
+    paths:
+      - 'qualification/shared/portable_pool.py'
+      - 'qualification/shared/test_portable.py'
+      - '.github/workflows/offline-pool.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false && github.repository == 'dragonballzsubzero/GPTprime-a2a-gateway'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independent exit, persistence and validation tests
+        working-directory: qualification/shared
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then py=python; else py=python3; fi
+          "$py" portable_pool.py inventory
+          "$py" -m unittest -v test_portable
+          printf '%s' '{"a":[[1,2],[3,4]],"b":[[1,0],[0,1]]}' > sample.json
+          "$py" portable_pool.py run sample.json sample-run sample-result.json --workers 2 --exact
+          "$py" -c "import json; assert json.load(open('sample-result.json'))['c'] == [[1,2],[3,4]]"
